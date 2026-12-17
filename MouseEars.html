@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouse Ears – STL brim tabs</title>
+<style>
+  :root {
+    --bg: #1c1f24; --panel: #252930; --panel2: #2d323a; --text: #e4e7eb; --muted: #949ca6;
+    --border: #383e47; --accent: #ff9a3c; --accent-d: #d9761c; --blue: #4fb3ff; --bad: #ff5d5d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; overflow: hidden; }
+  #app { display: flex; height: 100%; }
+  #viewport { position: relative; flex: 1; min-width: 0; }
+  #gl { width: 100%; height: 100%; display: block; outline: none; }
+  #panel { width: 330px; flex: none; background: var(--panel); border-left: 1px solid var(--border);
+    overflow-y: auto; padding: 14px 16px 24px; }
+  h1 { font-size: 17px; margin: 0 0 12px; font-weight: 600; letter-spacing: .2px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+    margin: 0 0 8px; font-weight: 600; }
+  section { border-top: 1px solid var(--border); padding: 12px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  p { margin: 6px 0; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 5px; padding: 6px 10px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #59616d; background: #343a43; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1b1b1b; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #ffab5c; border-color: #ffab5c; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns button { flex: 1 1 auto; }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; border-radius: 0; padding: 8px 6px; background: var(--panel2); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.active { background: var(--accent); color: #1b1b1b; font-weight: 600; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+  .row > span { flex: 1; }
+  .row select { width: 160px !important; }
+  .row input[type=number], .row select { width: 118px; font: inherit; color: var(--text);
+    background: #1e2227; border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+  .row input.bad { border-color: var(--bad); }
+  .row input:disabled, .row select:disabled { opacity: .45; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+  .sub { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 12px 0 2px; }
+  .info { background: #1e2227; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; margin: 8px 0; }
+  .hidden { display: none !important; }
+  body.no-model .needs-model { opacity: .4; pointer-events: none; }
+
+  #drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(20, 22, 26, .9); z-index: 5; }
+  #drop .box { border: 2px dashed #56606c; border-radius: 14px; padding: 46px 56px; text-align: center;
+    max-width: 460px; background: rgba(37, 41, 48, .85); transition: border-color .12s, background .12s; }
+  #drop.over .box { border-color: var(--accent); background: rgba(255, 154, 60, .08); }
+  #drop .big { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  #drop .icon { font-size: 44px; line-height: 1; margin-bottom: 14px; color: var(--accent); }
+  #drop button { margin-top: 14px; padding: 9px 18px; }
+
+  #status { position: absolute; left: 12px; bottom: 10px; right: 12px; pointer-events: none;
+    color: #c8cdd3; text-shadow: 0 1px 2px #000; font-size: 12.5px; }
+  #legend { position: absolute; top: 10px; left: 12px; pointer-events: none; font-size: 12px;
+    background: rgba(28, 31, 36, .8); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 8px; vertical-align: -1px; }
+  #legend i:first-child { margin-left: 0; }
+  #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+    background: #3a2f22; border: 1px solid var(--accent-d); color: #ffe2c4; border-radius: 6px;
+    padding: 8px 14px; max-width: 70%; box-shadow: 0 4px 16px rgba(0,0,0,.4); transition: opacity .25s; }
+  #toast.err { background: #3a2222; border-color: #a33; color: #ffd4d4; }
+  kbd { font: 11px ui-monospace, Consolas, monospace; background: #1e2227; border: 1px solid var(--border);
+    border-radius: 3px; padding: 0 4px; }
+</style>
+</head>
+<body class="no-model">
+<div id="app">
+  <div id="viewport">
+    <canvas id="gl" tabindex="0"></canvas>
+    <div id="legend" class="hidden">
+      <i style="background:#4cd07d"></i>outer corner
+      <i style="background:#b48cff"></i>inner corner
+      <i style="background:#ff9a3c"></i>has ear
+    </div>
+    <div id="status"></div>
+    <div id="toast" class="hidden"></div>
+    <div id="drop">
+      <div class="box">
+        <div class="icon">&#x2B73;</div>
+        <div class="big">Drop an STL file here</div>
+        <div class="muted">Binary or ASCII STL. Everything runs locally in your browser.</div>
+        <button id="btnChoose" class="primary">Choose file…</button>
+      </div>
+    </div>
+    <input id="fileInput" type="file" accept=".stl,model/stl" class="hidden">
+  </div>
+
+  <aside id="panel">
+    <h1>Mouse <span>Ears</span></h1>
+
+    <section>
+      <h2>Model</h2>
+      <div id="fileInfo" class="muted">No model loaded</div>
+      <div class="btns" style="margin-top:8px"><button id="btnOpen">Open STL…</button></div>
+    </section>
+
+    <section class="needs-model">
+      <h2>Tool</h2>
+      <div class="seg">
+        <button data-tool="rotate" class="active">Rotate</button>
+        <button data-tool="ears">Mouse ears</button>
+      </div>
+      <p id="toolHelp" class="muted small"></p>
+    </section>
+
+    <section id="secRotate" class="needs-model">
+      <h2>Orientation</h2>
+      <div class="btns">
+        <button id="btnUndoRot">Undo rotation</button>
+        <button id="btnResetRot">Reset to original</button>
+      </div>
+    </section>
+
+    <section id="secEars" class="needs-model">
+      <h2>Mouse ears</h2>
+      <label class="row"><span>Placement</span>
+        <select id="sPlacement">
+          <option value="offset">Outside the corner</option>
+          <option value="center">Centered on corner</option>
+        </select>
+      </label>
+      <label class="row"><span>Radius (mm)</span><input id="sRadius" type="number" step="0.5" min="0.1" value="10"></label>
+      <label class="row"><span>Height (mm)</span><input id="sHeight" type="number" step="0.05" min="0.01" value="0.2"></label>
+      <label class="row"><span>Gap to corner (mm)</span><input id="sGap" type="number" step="0.1" min="0" value="0.5"></label>
+      <label class="row"><span>Bridge width (mm)</span><input id="sBridge" type="number" step="0.1" min="0.05" value="1.2"></label>
+      <label class="row"><span>Cylinder segments</span><input id="sSegs" type="number" step="1" min="8" max="256" value="64"></label>
+
+      <div class="sub">Corner detection</div>
+      <label class="row"><span>Min. corner angle (°)</span><input id="sAngle" type="number" step="1" min="1" max="179" value="30"></label>
+      <label class="row"><span>Bottom layer tolerance (mm)</span><input id="sTol" type="number" step="0.005" min="0.0001" value="0.01"></label>
+      <label class="check"><input id="sInner" type="checkbox" checked> Mark inner (concave) corners</label>
+
+      <div class="btns" style="margin-top:10px">
+        <button id="btnAllEars">Add to all outer corners</button>
+        <button id="btnClearEars">Remove all ears</button>
+      </div>
+      <div id="earInfo" class="info small"></div>
+    </section>
+
+    <section class="needs-model">
+      <h2>View</h2>
+      <div class="btns">
+        <button data-view="iso">Iso</button>
+        <button data-view="top">Top</button>
+        <button data-view="bottom">Bottom</button>
+        <button data-view="front">Front</button>
+        <button data-view="fit">Fit</button>
+      </div>
+      <label class="check" style="margin-top:8px"><input id="sGrid" type="checkbox" checked> Show bed grid (10 mm)</label>
+      <p class="muted small">Left-drag: rotate view · Right/middle-drag or <kbd>Shift</kbd>+drag: pan · Wheel: zoom</p>
+    </section>
+
+    <section class="needs-model">
+      <h2>Export</h2>
+      <button id="btnExport" class="primary" style="width:100%">Export STL…</button>
+      <p class="muted small">The model is exported in its current orientation, with the ears merged into it
+        by a boolean union (a single solid).</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+'use strict';
+
+// ============================================================================
+// Small helpers
+// ============================================================================
+const $ = id => document.getElementById(id);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const DEG = Math.PI / 180;
+
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+}
+function lookAt(e, t, u) {
+  const z = norm(sub(e, t)), x = norm(cross(u, z)), y = cross(z, x);
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+    -dot(x, e), -dot(y, e), -dot(z, e), 1]);
+}
+function mul4(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0;
+    for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+    o[c * 4 + r] = s;
+  }
+  return o;
+}
+// 3x3 row-major
+function mul3(a, b) {
+  const o = new Array(9);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++)
+    o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+  return o;
+}
+const IDENT3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
+let toastTimer = 0;
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.toggle('err', !!isErr);
+  t.classList.remove('hidden');
+  t.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.classList.add('hidden'), 260); }, isErr ? 6000 : 3500);
+}
+
+// ============================================================================
+// STL parsing / writing
+// ============================================================================
+function parseSTL(buf) {
+  const dv = new DataView(buf);
+  let tris = null;
+  if (buf.byteLength >= 84) {
+    const n = dv.getUint32(80, true);
+    if (84 + n * 50 === buf.byteLength) tris = parseBinarySTL(dv, n);
+  }
+  if (!tris) {
+    const text = new TextDecoder().decode(new Uint8Array(buf));
+    tris = parseAsciiSTL(text);
+    if (tris.length === 0 && buf.byteLength > 84) {
+      // Binary file whose triangle count does not match its size: read what fits
+      tris = parseBinarySTL(dv, Math.floor((buf.byteLength - 84) / 50));
+    }
+  }
+  // Drop triangles with non-finite coordinates
+  let bad = 0;
+  for (let i = 0; i < tris.length; i++) if (!isFinite(tris[i])) { bad++; break; }
+  if (bad) {
+    const keep = [];
+    for (let t = 0; t < tris.length / 9; t++) {
+      let ok = true;
+      for (let k = 0; k < 9; k++) if (!isFinite(tris[t * 9 + k])) { ok = false; break; }
+      if (ok) for (let k = 0; k < 9; k++) keep.push(tris[t * 9 + k]);
+    }
+    tris = new Float32Array(keep);
+  }
+  return tris;
+}
+function parseBinarySTL(dv, n) {
+  const out = new Float32Array(n * 9);
+  let o = 84;
+  for (let i = 0; i < n; i++) {
+    o += 12; // skip stored normal, we recompute
+    for (let k = 0; k < 9; k++) { out[i * 9 + k] = dv.getFloat32(o, true); o += 4; }
+    o += 2;
+  }
+  return out;
+}
+function parseAsciiSTL(text) {
+  const vals = [];
+  const L = text.length;
+  let i = 0;
+  for (;;) {
+    i = text.indexOf('vertex', i);
+    if (i < 0) break;
+    i += 6;
+    for (let k = 0; k < 3; k++) {
+      while (i < L && text.charCodeAt(i) <= 32) i++;
+      let j = i;
+      while (j < L && text.charCodeAt(j) > 32) j++;
+      vals.push(parseFloat(text.slice(i, j)));
+      i = j;
+    }
+  }
+  const n = Math.floor(vals.length / 9);
+  return new Float32Array(vals.slice(0, n * 9));
+}
+function writeBinarySTL(arrays) {
+  let n = 0;
+  for (const a of arrays) n += a.length / 9;
+  const buf = new ArrayBuffer(84 + n * 50);
+  const dv = new DataView(buf);
+  const header = 'Mouse Ears export';
+  for (let i = 0; i < header.length; i++) dv.setUint8(i, header.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  let o = 84;
+  for (const a of arrays) {
+    for (let t = 0; t < a.length; t += 9) {
+      const e1 = [a[t + 3] - a[t], a[t + 4] - a[t + 1], a[t + 5] - a[t + 2]];
+      const e2 = [a[t + 6] - a[t], a[t + 7] - a[t + 1], a[t + 8] - a[t + 2]];
+      const nn = norm(cross(e1, e2));
+      dv.setFloat32(o, nn[0], true); dv.setFloat32(o + 4, nn[1], true); dv.setFloat32(o + 8, nn[2], true);
+      o += 12;
+      for (let k = 0; k < 9; k++) { dv.setFloat32(o, a[t + k], true); o += 4; }
+      dv.setUint16(o, 0, true); o += 2;
+    }
+  }
+  return buf;
+}
+
+// ============================================================================
+// WebGL renderer
+// ============================================================================
+const canvas = $('gl');
+const gl = canvas.getContext('webgl', { antialias: true });
+if (!gl) alert('WebGL is not available in this browser.');
+
+const VS = `
+attribute vec3 aPos; attribute vec3 aNrm;
+uniform mat4 uVP; uniform vec4 uXform;
+varying vec3 vN;
+void main() { vN = aNrm; gl_Position = uVP * vec4(aPos * uXform.w + uXform.xyz, 1.0); }`;
+const FS = `
+precision mediump float;
+uniform vec4 uColor; uniform vec3 uLight; uniform float uLit;
+varying vec3 vN;
+void main() {
+  if (uLit < 0.5) { gl_FragColor = uColor; return; }
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing) n = -n;
+  float d = max(dot(n, uLight), 0.0);
+  float sky = 0.5 + 0.5 * n.z;
+  float l = 0.28 + 0.62 * d + 0.14 * sky;
+  gl_FragColor = vec4(uColor.rgb * l, uColor.a);
+}`;
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const loc = {
+  aPos: gl.getAttribLocation(prog, 'aPos'), aNrm: gl.getAttribLocation(prog, 'aNrm'),
+  uVP: gl.getUniformLocation(prog, 'uVP'), uXform: gl.getUniformLocation(prog, 'uXform'),
+  uColor: gl.getUniformLocation(prog, 'uColor'), uLight: gl.getUniformLocation(prog, 'uLight'),
+  uLit: gl.getUniformLocation(prog, 'uLit'),
+};
+
+function makeMesh(pos, nrm) {
+  const m = { count: pos.length / 3, pb: gl.createBuffer(), nb: null };
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.pb);
+  gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+  if (nrm) {
+    m.nb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.nb);
+    gl.bufferData(gl.ARRAY_BUFFER, nrm, gl.STATIC_DRAW);
+  }
+  return m;
+}
+function freeMesh(m) {
+  if (!m) return null;
+  gl.deleteBuffer(m.pb);
+  if (m.nb) gl.deleteBuffer(m.nb);
+  return null;
+}
+// Per-vertex flat normals for a triangle soup
+function flatNormals(pos) {
+  const n = new Float32Array(pos.length);
+  for (let t = 0; t < pos.length; t += 9) {
+    const e1x = pos[t + 3] - pos[t], e1y = pos[t + 4] - pos[t + 1], e1z = pos[t + 5] - pos[t + 2];
+    const e2x = pos[t + 6] - pos[t], e2y = pos[t + 7] - pos[t + 1], e2z = pos[t + 8] - pos[t + 2];
+    let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    for (let k = 0; k < 3; k++) { n[t + k * 3] = nx; n[t + k * 3 + 1] = ny; n[t + k * 3 + 2] = nz; }
+  }
+  return n;
+}
+function drawMesh(m, prim, color, lit, xform) {
+  if (!m || !m.count) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.pb);
+  gl.enableVertexAttribArray(loc.aPos);
+  gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+  if (m.nb) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.nb);
+    gl.enableVertexAttribArray(loc.aNrm);
+    gl.vertexAttribPointer(loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+  } else {
+    gl.disableVertexAttribArray(loc.aNrm);
+    gl.vertexAttrib3f(loc.aNrm, 0, 0, 1);
+  }
+  gl.uniform4fv(loc.uColor, color);
+  gl.uniform1f(loc.uLit, lit ? 1 : 0);
+  gl.uniform4fv(loc.uXform, xform || [0, 0, 0, 1]);
+  gl.drawArrays(prim, 0, m.count);
+}
+function makeSphere(seg, rings) {
+  const pts = [];
+  const P = (i, j) => {
+    const th = (i / seg) * Math.PI * 2, ph = (j / rings) * Math.PI - Math.PI / 2;
+    return [Math.cos(ph) * Math.cos(th), Math.cos(ph) * Math.sin(th), Math.sin(ph)];
+  };
+  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+    const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+    pts.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  const pos = new Float32Array(pts);
+  return makeMesh(pos, pos); // unit sphere: normal == position
+}
+
+// ============================================================================
+// Application state
+// ============================================================================
+const state = {
+  name: '',
+  orig: null,          // Float32Array of the loaded triangles (9 floats per triangle)
+  pos: null,           // transformed triangles
+  faceN: null,         // per-face normals of pos
+  nTris: 0,
+  rot: IDENT3.slice(), // current rotation (applied to orig)
+  rotStack: [],
+  bounds: null,        // {min:[], max:[]}
+  tool: 'rotate',
+  loops: [],           // bottom outline loops: arrays of [x,y]
+  corners: [],         // {x,y,dx,dy,theta,convex,key}
+  ears: new Map(),     // key -> corner snapshot
+  hoverFace: -1,
+  hoverPlane: null,    // {list, n, d}
+  hoverCorner: -1,
+};
+const meshes = { model: null, highlight: null, ears: null, outline: null, grid: null, axisX: null, axisY: null };
+const sphere = makeSphere(14, 9);
+
+const cam = { target: [0, 0, 0], dist: 200, yaw: -60 * DEG, pitch: 30 * DEG, fov: 40 * DEG };
+let VP = null;
+
+// ============================================================================
+// Settings
+// ============================================================================
+const SETTINGS_KEY = 'mouseEars.settings.v1';
+const settings = {
+  placement: 'offset', radius: 10, height: 0.2, gap: 0.5, bridge: 1.2, segs: 64,
+  angle: 30, tol: 0.01, inner: true, grid: true,
+};
+const numFields = [
+  // id, key, min, max, integer, affects ('ears' | 'corners')
+  ['sRadius', 'radius', 0.1, 1000, false, 'ears'],
+  ['sHeight', 'height', 0.01, 100, false, 'ears'],
+  ['sGap', 'gap', 0, 1000, false, 'ears'],
+  ['sBridge', 'bridge', 0.05, 1000, false, 'ears'],
+  ['sSegs', 'segs', 8, 256, true, 'ears'],
+  ['sAngle', 'angle', 1, 179, false, 'corners'],
+  ['sTol', 'tol', 0.0001, 10, false, 'corners'],
+];
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (s) for (const k of Object.keys(settings)) if (k in s && typeof s[k] === typeof settings[k]) settings[k] = s[k];
+  } catch (e) { /* storage unavailable: keep defaults */ }
+  for (const [id, key] of numFields) $(id).value = settings[key];
+  $('sPlacement').value = settings.placement;
+  $('sInner').checked = settings.inner;
+  $('sGrid').checked = settings.grid;
+  updatePlacementUI();
+}
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ }
+}
+function updatePlacementUI() {
+  const centered = settings.placement === 'center';
+  $('sGap').disabled = centered;
+  $('sBridge').disabled = centered;
+}
+for (const [id, key, min, max, integer, affects] of numFields) {
+  $(id).addEventListener('input', () => {
+    const el = $(id);
+    let v = parseFloat(el.value);
+    const ok = isFinite(v) && v >= min && v <= max;
+    el.classList.toggle('bad', !ok);
+    if (!ok) return;
+    if (integer) v = Math.round(v);
+    settings[key] = v;
+    saveSettings();
+    if (affects === 'ears') rebuildEars();
+    else computeCorners();
+    requestRender();
+  });
+}
+$('sPlacement').addEventListener('change', () => {
+  settings.placement = $('sPlacement').value;
+  updatePlacementUI(); saveSettings(); rebuildEars(); requestRender();
+});
+$('sInner').addEventListener('change', () => {
+  settings.inner = $('sInner').checked;
+  saveSettings(); computeCorners(); requestRender();
+});
+$('sGrid').addEventListener('change', () => {
+  settings.grid = $('sGrid').checked;
+  saveSettings(); requestRender();
+});
+
+// ============================================================================
+// Loading & transforming the model
+// ============================================================================
+function loadFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const tris = parseSTL(reader.result);
+      if (tris.length < 9) throw new Error('No triangles found in the file.');
+      const ears = state.ears.size;
+      state.name = file.name;
+      state.orig = tris;
+      state.nTris = tris.length / 9;
+      state.rot = IDENT3.slice();
+      state.rotStack = [];
+      state.ears.clear();
+      applyTransform();
+      document.body.classList.remove('no-model');
+      $('drop').classList.add('hidden');
+      setTool(state.tool);
+      setView('iso');
+      if (ears) toast('New model loaded – previous ears were removed.');
+    } catch (e) {
+      toast('Could not read "' + file.name + '": ' + e.message, true);
+    }
+  };
+  reader.onerror = () => toast('Could not read the file.', true);
+  reader.readAsArrayBuffer(file);
+}
+
+// Apply state.rot to the original triangles, then center on the bed (XY centered, min Z = 0)
+function applyTransform() {
+  const o = state.orig, m = state.rot, n = o.length;
+  const tmp = new Float64Array(n);
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < n; i += 3) {
+    const x = o[i], y = o[i + 1], z = o[i + 2];
+    const X = m[0] * x + m[1] * y + m[2] * z, Y = m[3] * x + m[4] * y + m[5] * z, Z = m[6] * x + m[7] * y + m[8] * z;
+    tmp[i] = X; tmp[i + 1] = Y; tmp[i + 2] = Z;
+    if (X < minX) minX = X; if (X > maxX) maxX = X;
+    if (Y < minY) minY = Y; if (Y > maxY) maxY = Y;
+    if (Z < minZ) minZ = Z; if (Z > maxZ) maxZ = Z;
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const p = new Float32Array(n);
+  for (let i = 0; i < n; i += 3) { p[i] = tmp[i] - cx; p[i + 1] = tmp[i + 1] - cy; p[i + 2] = tmp[i + 2] - minZ; }
+  state.pos = p;
+  state.bounds = { min: [minX - cx, minY - cy, 0], max: [maxX - cx, maxY - cy, maxZ - minZ] };
+
+  const nrm = flatNormals(p);
+  const fn = new Float32Array(state.nTris * 3);
+  for (let t = 0; t < state.nTris; t++) { fn[t * 3] = nrm[t * 9]; fn[t * 3 + 1] = nrm[t * 9 + 1]; fn[t * 3 + 2] = nrm[t * 9 + 2]; }
+  state.faceN = fn;
+
+  meshes.model = freeMesh(meshes.model);
+  meshes.model = makeMesh(p, nrm);
+  meshes.highlight = freeMesh(meshes.highlight);
+  state.hoverFace = -1; state.hoverPlane = null; state.hoverCorner = -1;
+
+  buildGrid();
+  computeCorners();
+  rebuildEars();
+  updateFileInfo();
+  updateStatus();
+  requestRender();
+}
+
+function updateFileInfo() {
+  const b = state.bounds;
+  const f = v => (Math.round(v * 100) / 100).toString();
+  $('fileInfo').innerHTML = '';
+  const name = document.createElement('div');
+  name.textContent = state.name;
+  name.style.cssText = 'color:var(--text);font-weight:600;word-break:break-all';
+  const det = document.createElement('div');
+  det.className = 'small';
+  det.textContent = state.nTris.toLocaleString() + ' triangles · ' +
+    f(b.max[0] - b.min[0]) + ' × ' + f(b.max[1] - b.min[1]) + ' × ' + f(b.max[2]) + ' mm';
+  $('fileInfo').append(name, det);
+  $('btnUndoRot').disabled = state.rotStack.length === 0;
+}
+
+function buildGrid() {
+  const b = state.bounds;
+  const ext = Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[1]), Math.abs(b.max[1])) + 30;
+  const E = Math.ceil(ext / 10) * 10;
+  const g = [];
+  const z = -0.02;
+  for (let v = -E; v <= E; v += 10) {
+    if (v === 0) continue;
+    g.push(v, -E, z, v, E, z, -E, v, z, E, v, z);
+  }
+  meshes.grid = freeMesh(meshes.grid);
+  meshes.axisX = freeMesh(meshes.axisX);
+  meshes.axisY = freeMesh(meshes.axisY);
+  meshes.grid = makeMesh(new Float32Array(g), null);
+  meshes.axisX = makeMesh(new Float32Array([-E, 0, z, E, 0, z]), null);
+  meshes.axisY = makeMesh(new Float32Array([0, -E, z, 0, E, z]), null);
+}
+
+// ============================================================================
+// Rotate tool
+// ============================================================================
+function rotationToDown(n) {
+  // Rodrigues rotation taking unit vector n onto (0,0,-1)
+  const c = -n[2];
+  if (1 + c < 1e-9) return [1, 0, 0, 0, -1, 0, 0, 0, -1]; // n is +Z: flip 180° about X
+  const vx = -n[1], vy = n[0], vz = 0;
+  const K = [0, -vz, vy, vz, 0, -vx, -vy, vx, 0];
+  const K2 = mul3(K, K);
+  const k = 1 / (1 + c);
+  const R = new Array(9);
+  for (let i = 0; i < 9; i++) R[i] = IDENT3[i] + K[i] + K2[i] * k;
+  return R;
+}
+
+function coplanarGroup(fi) {
+  const fn = state.faceN, p = state.pos;
+  const n = [fn[fi * 3], fn[fi * 3 + 1], fn[fi * 3 + 2]];
+  const o = fi * 9;
+  const d = n[0] * p[o] + n[1] * p[o + 1] + n[2] * p[o + 2];
+  const tol = settings.tol;
+  const list = [];
+  const avg = [0, 0, 0];
+  for (let j = 0; j < state.nTris; j++) {
+    const nx = fn[j * 3], ny = fn[j * 3 + 1], nz = fn[j * 3 + 2];
+    if (nx * n[0] + ny * n[1] + nz * n[2] < 0.9995) continue;
+    const q = j * 9;
+    let on = true;
+    for (let k = 0; k < 3 && on; k++)
+      if (Math.abs(n[0] * p[q + k * 3] + n[1] * p[q + k * 3 + 1] + n[2] * p[q + k * 3 + 2] - d) > tol) on = false;
+    if (!on) continue;
+    list.push(j);
+    // area-weighted normal
+    const e1 = [p[q + 3] - p[q], p[q + 4] - p[q + 1], p[q + 5] - p[q + 2]];
+    const e2 = [p[q + 6] - p[q], p[q + 7] - p[q + 1], p[q + 8] - p[q + 2]];
+    const c = cross(e1, e2);
+    const s = dot(c, n) >= 0 ? 1 : -1;
+    avg[0] += c[0] * s; avg[1] += c[1] * s; avg[2] += c[2] * s;
+  }
+  return { list, n: len(avg) > 0 ? norm(avg) : n, d, face: fi };
+}
+
+function setHighlight(group) {
+  meshes.highlight = freeMesh(meshes.highlight);
+  if (!group) return;
+  const p = state.pos;
+  const out = new Float32Array(group.list.length * 9);
+  group.list.forEach((j, i) => { out.set(p.subarray(j * 9, j * 9 + 9), i * 9); });
+  meshes.highlight = makeMesh(out, flatNormals(out));
+}
+
+function layFlat(group) {
+  if (state.ears.size && !confirm('Changing the orientation removes the ' + state.ears.size + ' placed mouse ear(s). Continue?')) return;
+  const R = rotationToDown(group.n);
+  state.rotStack.push(state.rot);
+  state.rot = mul3(R, state.rot);
+  state.ears.clear();
+  const face = group.face;
+  applyTransform();
+  setView('fit');
+  const p = state.pos;
+  const zFace = Math.max(p[face * 9 + 2], p[face * 9 + 5], p[face * 9 + 8]);
+  if (zFace > settings.tol) {
+    toast('Note: other parts of the model are lower than the selected surface, so it sits ' +
+      (Math.round(zFace * 100) / 100) + ' mm above the bed.');
+  } else {
+    toast('Surface placed on the bed.');
+  }
+}
+
+$('btnUndoRot').addEventListener('click', () => {
+  if (!state.rotStack.length) return;
+  if (state.ears.size && !confirm('Changing the orientation removes the placed mouse ears. Continue?')) return;
+  state.rot = state.rotStack.pop();
+  state.ears.clear();
+  applyTransform();
+  setView('fit');
+});
+$('btnResetRot').addEventListener('click', () => {
+  if (state.ears.size && !confirm('Changing the orientation removes the placed mouse ears. Continue?')) return;
+  if (state.rotStack.length) state.rotStack.push(state.rot);
+  state.rot = IDENT3.slice();
+  state.ears.clear();
+  applyTransform();
+  setView('fit');
+});
+
+// ============================================================================
+// Bottom-layer outline & corner detection
+// ============================================================================
+function computeCorners() {
+  state.loops = [];
+  state.corners = [];
+  state.hoverCorner = -1;
+  if (!state.pos) return;
+  const p = state.pos, tol = settings.tol;
+  const WELD = 1e-4;
+
+  // Weld bottom vertices in 2D
+  const vx = [], vy = [];
+  const grid = new Map();
+  const weld = (x, y) => {
+    const cx = Math.round(x / WELD), cy = Math.round(y / WELD);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const lst = grid.get((cx + dx) + ',' + (cy + dy));
+      if (lst) for (const idx of lst) if (Math.abs(vx[idx] - x) <= WELD && Math.abs(vy[idx] - y) <= WELD) return idx;
+    }
+    const idx = vx.length;
+    vx.push(x); vy.push(y);
+    const key = cx + ',' + cy;
+    const l = grid.get(key);
+    if (l) l.push(idx); else grid.set(key, [idx]);
+    return idx;
+  };
+
+  // Directed edges of bottom triangles, oriented so the material is on the left
+  const edges = new Map();
+  const addEdge = (a, b) => { const k = a + ',' + b; edges.set(k, (edges.get(k) || 0) + 1); };
+  for (let t = 0; t < state.nTris; t++) {
+    const o = t * 9;
+    if (p[o + 2] > tol || p[o + 5] > tol || p[o + 8] > tol) continue;
+    const a = weld(p[o], p[o + 1]);
+    let b = weld(p[o + 3], p[o + 4]);
+    let c = weld(p[o + 6], p[o + 7]);
+    if (a === b || b === c || a === c) continue;
+    const area = (vx[b] - vx[a]) * (vy[c] - vy[a]) - (vy[b] - vy[a]) * (vx[c] - vx[a]);
+    if (Math.abs(area) < 1e-12) continue;
+    if (area < 0) { const s = b; b = c; c = s; }
+    addEdge(a, b); addEdge(b, c); addEdge(c, a);
+  }
+
+  // Boundary edges: directed edges not cancelled by an opposite edge
+  const out = new Map();
+  for (const [k, cnt] of edges) {
+    const comma = k.indexOf(',');
+    const a = +k.slice(0, comma), b = +k.slice(comma + 1);
+    const net = cnt - (edges.get(b + ',' + a) || 0);
+    for (let i = 0; i < net; i++) {
+      const l = out.get(a);
+      if (l) l.push(b); else out.set(a, [b]);
+    }
+  }
+
+  // Chain boundary edges into closed loops
+  const loops = [];
+  for (const start of out.keys()) {
+    const startList = out.get(start);
+    while (startList.length) {
+      const loop = [start];
+      let nxt = startList.pop();
+      let closed = false;
+      for (let guard = 0; guard < 10000000; guard++) {
+        if (nxt === start) { closed = true; break; }
+        loop.push(nxt);
+        const l = out.get(nxt);
+        if (!l || !l.length) break;
+        nxt = l.pop();
+      }
+      if (closed && loop.length >= 3) loops.push(loop);
+    }
+  }
+
+  // Corners: vertices where the outline turns by at least the threshold
+  const thr = settings.angle * DEG;
+  for (const loop of loops) {
+    const m = loop.length;
+    state.loops.push(loop.map(i => [vx[i], vy[i]]));
+    for (let i = 0; i < m; i++) {
+      const P = loop[i], A = loop[(i - 1 + m) % m], B = loop[(i + 1) % m];
+      let d1x = vx[P] - vx[A], d1y = vy[P] - vy[A];
+      let d2x = vx[B] - vx[P], d2y = vy[B] - vy[P];
+      const l1 = Math.hypot(d1x, d1y), l2 = Math.hypot(d2x, d2y);
+      if (l1 === 0 || l2 === 0) continue;
+      d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
+      const tau = Math.atan2(d1x * d2y - d1y * d2x, d1x * d2x + d1y * d2y); // + = left turn = convex
+      if (Math.abs(tau) < thr) continue;
+      const convex = tau > 0;
+      if (!convex && !settings.inner) continue;
+      // Outward direction: bisector of the two outward edge normals
+      let nx = d1y + d2y, ny = -d1x - d2x;
+      let nl = Math.hypot(nx, ny);
+      if (nl < 1e-6) { nx = convex ? d1x : -d1x; ny = convex ? d1y : -d1y; nl = 1; }
+      nx /= nl; ny /= nl;
+      const x = vx[P], y = vy[P];
+      state.corners.push({
+        x, y, dx: nx, dy: ny, theta: Math.PI - tau, convex,
+        key: Math.round(x * 1000) + ',' + Math.round(y * 1000),
+      });
+    }
+  }
+
+  // Outline line mesh
+  const lines = [];
+  const z = 0.01;
+  for (const L of state.loops) for (let i = 0; i < L.length; i++) {
+    const a = L[i], b = L[(i + 1) % L.length];
+    lines.push(a[0], a[1], z, b[0], b[1], z);
+  }
+  meshes.outline = freeMesh(meshes.outline);
+  meshes.outline = makeMesh(new Float32Array(lines), null);
+  updateEarInfo();
+}
+
+// ============================================================================
+// Mouse ear geometry
+// ============================================================================
+// Extrude a CCW 2D polygon between z0 and z1 into a closed prism (outward-facing triangles)
+function extrude(poly, z0, z1, out) {
+  const n = poly.length;
+  for (let i = 1; i < n - 1; i++) {
+    out.push(poly[0][0], poly[0][1], z1, poly[i][0], poly[i][1], z1, poly[i + 1][0], poly[i + 1][1], z1);
+    out.push(poly[0][0], poly[0][1], z0, poly[i + 1][0], poly[i + 1][1], z0, poly[i][0], poly[i][1], z0);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n];
+    out.push(a[0], a[1], z0, b[0], b[1], z0, b[0], b[1], z1);
+    out.push(a[0], a[1], z0, b[0], b[1], z1, a[0], a[1], z1);
+  }
+}
+// 2D footprints (CCW convex polygons) of all ear parts: bridge boxes and cylinders
+function earFootprints() {
+  const out = [];
+  const R = settings.radius, W = settings.bridge, G = settings.gap, S = settings.segs;
+  const centered = settings.placement === 'center';
+  for (const e of state.ears.values()) {
+    let cx = e.x, cy = e.y;
+    if (!centered) {
+      cx = e.x + e.dx * (G + R);
+      cy = e.y + e.dy * (G + R);
+      // Start the bridge slightly inside the part so its full width overlaps the material
+      const t = e.convex ? Math.min((W / 2) / Math.max(Math.tan(e.theta / 2), 1e-6), 5) + 0.1 : W / 2;
+      const sx = e.x - e.dx * t, sy = e.y - e.dy * t;
+      const px = -e.dy * W / 2, py = e.dx * W / 2;
+      out.push([[sx - px, sy - py], [cx - px, cy - py], [cx + px, cy + py], [sx + px, sy + py]]);
+    }
+    const poly = [];
+    for (let i = 0; i < S; i++) {
+      const a = (i / S) * Math.PI * 2;
+      poly.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]);
+    }
+    out.push(poly);
+  }
+  return out;
+}
+function earTriangles() {
+  const out = [];
+  for (const fp of earFootprints()) extrude(fp, 0, settings.height, out);
+  return new Float32Array(out);
+}
+
+// ============================================================================
+// Boolean union of the model and the ears (used on export)
+//
+// Only the part of the model near the ears is touched. Every ear part is a convex
+// prism, so model triangles are clipped exactly against the prisms' planes. Ear faces
+// are cut by a BSP tree built from the nearby model triangles, and each resulting
+// fragment is classified as inside / outside / on the model surface.
+// Coplanar faces with the same orientation are kept once (the model wins, then the
+// earlier ear part); coplanar faces facing each other are both removed.
+// ============================================================================
+const CSG_EPS = 1e-5;      // plane side tolerance (mm)
+const CSG_WELD = 1e-4;     // vertex weld tolerance (mm)
+const CSG_SNAP_Z = 1e-4;   // model vertices this close to the bed are snapped onto it
+const CSG_NEAR = 0.01;     // margin used to decide which model triangles are near an ear
+const CSG_FRONT = 1, CSG_BACK = 2, CSG_SPANNING = 3;
+const CSG_RAYS = [norm([0.0013, 0.0021, -1]), norm([-0.0017, 0.0009, -1]), norm([0.0007, -0.0023, -1])];
+
+function polyAabb(v) {
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const p of v) for (let k = 0; k < 3; k++) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
+  return { mn, mx };
+}
+function aabbOverlap(a, b, e) {
+  for (let k = 0; k < 3; k++) if (a.mn[k] > b.mx[k] + e || a.mx[k] < b.mn[k] - e) return false;
+  return true;
+}
+// Split a polygon {v, n} by plane {n, w}; pieces keep the polygon's normal
+function splitPolygon(poly, pl, front, back, coplanar) {
+  const n = pl.n, w = pl.w, vs = poly.v, m = vs.length;
+  const types = new Array(m);
+  let all = 0;
+  for (let i = 0; i < m; i++) {
+    const t = dot(n, vs[i]) - w;
+    const ty = t < -CSG_EPS ? CSG_BACK : t > CSG_EPS ? CSG_FRONT : 0;
+    types[i] = ty;
+    all |= ty;
+  }
+  if (all === 0) coplanar.push(poly);
+  else if (all === CSG_FRONT) front.push(poly);
+  else if (all === CSG_BACK) back.push(poly);
+  else {
+    const f = [], b = [];
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m, ti = types[i], tj = types[j], vi = vs[i], vj = vs[j];
+      if (ti !== CSG_BACK) f.push(vi);
+      if (ti !== CSG_FRONT) b.push(vi);
+      if ((ti | tj) === CSG_SPANNING) {
+        const d = sub(vj, vi);
+        const p = add(vi, scl(d, (w - dot(n, vi)) / dot(n, d)));
+        f.push(p); b.push(p);
+      }
+    }
+    if (f.length >= 3) front.push({ v: f, n: poly.n });
+    if (b.length >= 3) back.push({ v: b, n: poly.n });
+  }
+}
+function makePrism(fp, z0, z1) {
+  const faces = [], planes = [];
+  faces.push({ v: fp.map(p => [p[0], p[1], z1]), n: [0, 0, 1] });
+  planes.push({ n: [0, 0, 1], w: z1 });
+  faces.push({ v: fp.slice().reverse().map(p => [p[0], p[1], z0]), n: [0, 0, -1] });
+  planes.push({ n: [0, 0, -1], w: -z0 });
+  for (let i = 0; i < fp.length; i++) {
+    const a = fp[i], b = fp[(i + 1) % fp.length];
+    const n = norm([b[1] - a[1], a[0] - b[0], 0]);
+    planes.push({ n, w: n[0] * a[0] + n[1] * a[1] });
+    faces.push({ v: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], n });
+  }
+  const bb = polyAabb(faces[0].v);
+  bb.mn[2] = z0;
+  return { faces, planes, aabb: bb };
+}
+// Classify a polygon against a convex prism: pieces tagged 'out' | 'in' | 'same' | 'opp'
+function classifyConvex(poly, prism) {
+  if (!aabbOverlap(polyAabb(poly.v), prism.aabb, CSG_EPS)) return [{ poly, cls: 'out' }];
+  for (const pl of prism.planes) {
+    let allFront = true;
+    for (const p of poly.v) if (dot(pl.n, p) - pl.w <= CSG_EPS) { allFront = false; break; }
+    if (allFront) return [{ poly, cls: 'out' }];
+  }
+  const res = [];
+  let pieces = [{ poly, on: null }];
+  for (const pl of prism.planes) {
+    const next = [];
+    for (const pc of pieces) {
+      const f = [], b = [], c = [];
+      splitPolygon(pc.poly, pl, f, b, c);
+      for (const x of f) res.push({ poly: x, cls: 'out' });
+      for (const x of b) next.push({ poly: x, on: pc.on });
+      for (const x of c) next.push({ poly: x, on: dot(x.n, pl.n) > 0 ? 'same' : 'opp' });
+    }
+    pieces = next;
+  }
+  for (const pc of pieces) res.push({ poly: pc.poly, cls: pc.on || 'in' });
+  return res;
+}
+// BSP tree of planes (polygons are only used to choose the splitting planes)
+function buildBSP(polys) {
+  if (!polys.length) return null;
+  const root = {};
+  const stack = [[root, polys]];
+  while (stack.length) {
+    const [node, list] = stack.pop();
+    const p0 = list[0];
+    node.plane = { n: p0.n, w: dot(p0.n, p0.v[0]) };
+    node.front = null;
+    node.back = null;
+    const f = [], b = [], c = [];
+    for (let i = 1; i < list.length; i++) splitPolygon(list[i], node.plane, f, b, c);
+    if (f.length) { node.front = {}; stack.push([node.front, f]); }
+    if (b.length) { node.back = {}; stack.push([node.back, b]); }
+  }
+  return root;
+}
+// Cut a polygon into fragments that each lie in a single cell of the BSP
+function bspFragments(root, poly, out) {
+  const stack = [[root, poly]];
+  while (stack.length) {
+    const [nd, p] = stack.pop();
+    if (!nd) { out.push(p); continue; }
+    const f = [], b = [], c = [];
+    splitPolygon(p, nd.plane, f, b, c);
+    for (const x of f) stack.push([nd.front, x]);
+    for (const x of b) stack.push([nd.back, x]);
+    for (const x of c) {
+      // A polygon lying on the plane is cut by the geometry on both sides
+      const tmp = [];
+      bspFragments(nd.front, x, tmp);
+      for (const t of tmp) stack.push([nd.back, t]);
+    }
+  }
+}
+function rayHitsTri(o, d, v) {
+  const e1 = sub(v[1], v[0]), e2 = sub(v[2], v[0]);
+  const p = cross(d, e2);
+  const det = dot(e1, p);
+  if (det > -1e-20 && det < 1e-20) return false;
+  const inv = 1 / det;
+  const t0 = sub(o, v[0]);
+  const u = dot(t0, p) * inv;
+  if (u < 0 || u > 1) return false;
+  const q = cross(t0, e1);
+  const w = dot(d, q) * inv;
+  if (w < 0 || u + w > 1) return false;
+  return dot(e2, q) * inv > 1e-9;
+}
+function pointInTri(c, t) {
+  for (let i = 0; i < 3; i++) {
+    const a = t.v[i], b = t.v[(i + 1) % 3];
+    const e = sub(b, a);
+    if (dot(cross(e, sub(c, a)), t.n) < -1e-9 * len(e)) return false;
+  }
+  return true;
+}
+// Classify a fragment against the model, given every model triangle near it
+function classifyAgainstModel(frag, tris) {
+  const c = [0, 0, 0];
+  for (const p of frag.v) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; }
+  c[0] /= frag.v.length; c[1] /= frag.v.length; c[2] /= frag.v.length;
+  for (const t of tris) {
+    const d = dot(t.n, frag.n);
+    if (Math.abs(d) < 1 - 1e-6) continue;
+    if (Math.abs(dot(t.n, c) - t.w) > CSG_EPS * 10) continue;
+    if (pointInTri(c, t)) return d > 0 ? 'same' : 'opp';
+  }
+  // Rays go (almost) straight down: everything they can cross is near the ear
+  let votes = 0;
+  for (const dir of CSG_RAYS) {
+    let hits = 0;
+    for (const t of tris) if (rayHitsTri(c, dir, t.v)) hits++;
+    if (hits % 2 === 1) votes++;
+  }
+  return votes >= 2 ? 'in' : 'out';
+}
+// Weld vertices, remove T-junctions and triangulate the local polygons
+function weldAndTriangulate(polys, firstVerts) {
+  const W = CSG_WELD;
+  const verts = [];
+  const grid = new Map();
+  const weld = p => {
+    const cx = Math.round(p[0] / W), cy = Math.round(p[1] / W), cz = Math.round(p[2] / W);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const l = grid.get((cx + dx) + ',' + (cy + dy) + ',' + (cz + dz));
+      if (l) for (const i of l) {
+        const v = verts[i];
+        if (Math.abs(v[0] - p[0]) <= W && Math.abs(v[1] - p[1]) <= W && Math.abs(v[2] - p[2]) <= W) return i;
+      }
+    }
+    const key = cx + ',' + cy + ',' + cz;
+    const l = grid.get(key);
+    if (l) l.push(verts.length); else grid.set(key, [verts.length]);
+    verts.push(p);
+    return verts.length - 1;
+  };
+  // Original model vertices first, so they keep their exact coordinates
+  for (const p of firstVerts) weld(p);
+  const ipolys = [];
+  for (const poly of polys) {
+    const idx = [];
+    for (const p of poly.v) {
+      const i = weld(p);
+      if (idx[idx.length - 1] !== i) idx.push(i);
+    }
+    while (idx.length > 1 && idx[0] === idx[idx.length - 1]) idx.pop();
+    if (idx.length >= 3) ipolys.push(idx);
+  }
+  // Vertices sorted by x for range queries
+  const order = verts.map((v, i) => i).sort((a, b) => verts[a][0] - verts[b][0]);
+  const xs = order.map(i => verts[i][0]);
+  const lowerBound = x => { let lo = 0, hi = xs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < x) lo = m + 1; else hi = m; } return lo; };
+  const out = [];
+  for (const idx of ipolys) {
+    const ring = [];
+    for (let k = 0; k < idx.length; k++) {
+      const ia = idx[k], ib = idx[(k + 1) % idx.length];
+      const a = verts[ia], b = verts[ib];
+      ring.push(ia);
+      const d = sub(b, a), dd = dot(d, d);
+      if (dd === 0) continue;
+      const found = [];
+      const xmax = Math.max(a[0], b[0]) + W;
+      for (let s = lowerBound(Math.min(a[0], b[0]) - W); s < xs.length && xs[s] <= xmax; s++) {
+        const iv = order[s];
+        if (iv === ia || iv === ib) continue;
+        const v = verts[iv];
+        const t = dot(sub(v, a), d) / dd;
+        if (t <= 1e-9 || t >= 1 - 1e-9) continue;
+        if (len(sub(add(a, scl(d, t)), v)) <= W) found.push([t, iv]);
+      }
+      found.sort((p, q) => p[0] - q[0]);
+      for (const [, iv] of found) if (ring[ring.length - 1] !== iv) ring.push(iv);
+    }
+    while (ring.length > 1 && ring[0] === ring[ring.length - 1]) ring.pop();
+    if (ring.length < 3) continue;
+    if (ring.length === 3) {
+      for (const i of ring) out.push(verts[i][0], verts[i][1], verts[i][2]);
+      continue;
+    }
+    // Fan from the centroid: never degenerate, even with collinear vertices on the edges
+    const c = [0, 0, 0];
+    for (const i of ring) { c[0] += verts[i][0]; c[1] += verts[i][1]; c[2] += verts[i][2]; }
+    c[0] /= ring.length; c[1] /= ring.length; c[2] /= ring.length;
+    for (let k = 0; k < ring.length; k++) {
+      const a = verts[ring[k]], b = verts[ring[(k + 1) % ring.length]];
+      out.push(c[0], c[1], c[2], a[0], a[1], a[2], b[0], b[1], b[2]);
+    }
+  }
+  return out;
+}
+function unionWithEars() {
+  const src = state.pos, nT = state.nTris;
+  const P = new Float64Array(src.length);
+  for (let i = 0; i < src.length; i++) P[i] = src[i];
+  for (let i = 2; i < P.length; i += 3) if (Math.abs(P[i]) < CSG_SNAP_Z) P[i] = 0;
+  const prisms = earFootprints().map(fp => makePrism(fp, 0, settings.height));
+
+  // Split model triangles into far (untouched) and near
+  const far = [], near = [];
+  for (let t = 0; t < nT; t++) {
+    const o = t * 9;
+    const v = [[P[o], P[o + 1], P[o + 2]], [P[o + 3], P[o + 4], P[o + 5]], [P[o + 6], P[o + 7], P[o + 8]]];
+    const bb = polyAabb(v);
+    if (!prisms.some(pr => aabbOverlap(bb, pr.aabb, CSG_NEAR))) { far.push(t); continue; }
+    const c = cross(sub(v[1], v[0]), sub(v[2], v[0]));
+    const l = len(c);
+    const n = l > 1e-12 ? scl(c, 1 / l) : null;
+    near.push({ v, n, w: n ? dot(n, v[0]) : 0, bb });
+  }
+
+  const local = [];
+  // Model side: drop what is inside an ear
+  for (const t of near) {
+    if (!t.n) { local.push({ v: t.v, n: [0, 0, 1] }); continue; }
+    let pieces = [t];
+    for (const pr of prisms) {
+      const next = [];
+      for (const pc of pieces) for (const r of classifyConvex(pc, pr)) if (r.cls === 'out' || r.cls === 'same') next.push(r.poly);
+      pieces = next;
+    }
+    for (const pc of pieces) local.push(pc);
+  }
+  // Ear side: drop what is inside other ear parts or inside the model
+  const nearValid = near.filter(t => t.n);
+  prisms.forEach((pr, i) => {
+    let pieces = pr.faces.slice();
+    prisms.forEach((other, j) => {
+      if (i === j) return;
+      const next = [];
+      for (const pc of pieces) for (const r of classifyConvex(pc, other))
+        if (r.cls === 'out' || (r.cls === 'same' && i < j)) next.push(r.poly);
+      pieces = next;
+    });
+    const tris = nearValid.filter(t => aabbOverlap(t.bb, pr.aabb, CSG_NEAR));
+    const bsp = buildBSP(tris);
+    for (const pc of pieces) {
+      const frags = [];
+      bspFragments(bsp, pc, frags);
+      for (const fr of frags) if (classifyAgainstModel(fr, tris) === 'out') local.push(fr);
+    }
+  });
+
+  const firstVerts = [];
+  for (const t of near) firstVerts.push(...t.v);
+  const localTris = weldAndTriangulate(local, firstVerts);
+  const result = new Float32Array(far.length * 9 + localTris.length);
+  let o = 0;
+  for (const t of far) { for (let k = 0; k < 9; k++) result[o + k] = P[t * 9 + k]; o += 9; }
+  result.set(localTris, o);
+  return result;
+}
+// Number of edges not shared by exactly two triangles (0 for a watertight mesh)
+function countOpenEdges(tris) {
+  const key = i => tris[i] + ',' + tris[i + 1] + ',' + tris[i + 2];
+  const edges = new Map();
+  for (let t = 0; t < tris.length; t += 9) {
+    const k = [key(t), key(t + 3), key(t + 6)];
+    for (let e = 0; e < 3; e++) {
+      const a = k[e], b = k[(e + 1) % 3];
+      const ek = a < b ? a + '|' + b : b + '|' + a;
+      edges.set(ek, (edges.get(ek) || 0) + 1);
+    }
+  }
+  let bad = 0;
+  for (const c of edges.values()) if (c !== 2) bad++;
+  return bad;
+}
+function rebuildEars() {
+  meshes.ears = freeMesh(meshes.ears);
+  if (state.ears.size) {
+    const t = earTriangles();
+    meshes.ears = makeMesh(t, flatNormals(t));
+  }
+  updateEarInfo();
+  requestRender();
+}
+function toggleEar(c) {
+  if (state.ears.has(c.key)) state.ears.delete(c.key);
+  else state.ears.set(c.key, { ...c });
+  rebuildEars();
+}
+function updateEarInfo() {
+  const outer = state.corners.filter(c => c.convex).length;
+  const inner = state.corners.length - outer;
+  let s = state.corners.length + ' corner' + (state.corners.length === 1 ? '' : 's') + ' found';
+  if (state.corners.length) s += ' (' + outer + ' outer' + (settings.inner ? ', ' + inner + ' inner' : '') + ')';
+  s += ' · ' + state.ears.size + ' ear' + (state.ears.size === 1 ? '' : 's') + ' placed';
+  if (state.pos && !state.loops.length) s += '. No flat bottom layer was found – use the Rotate tool to put a flat face on the bed.';
+  $('earInfo').textContent = s;
+}
+$('btnAllEars').addEventListener('click', () => {
+  let n = 0;
+  for (const c of state.corners) if (c.convex && !state.ears.has(c.key)) { state.ears.set(c.key, { ...c }); n++; }
+  rebuildEars();
+  toast(n ? 'Added ' + n + ' ear(s).' : 'All outer corners already have ears.');
+});
+$('btnClearEars').addEventListener('click', () => { state.ears.clear(); rebuildEars(); });
+
+// ============================================================================
+// Camera / view
+// ============================================================================
+function camBasis() {
+  const cp = Math.cos(cam.pitch);
+  const eye = add(cam.target, scl([cp * Math.cos(cam.yaw), cp * Math.sin(cam.yaw), Math.sin(cam.pitch)], cam.dist));
+  const f = norm(sub(cam.target, eye));
+  const r = norm(cross(f, [0, 0, 1]));
+  const u = cross(r, f);
+  return { eye, f, r, u };
+}
+function sceneRadius() {
+  if (!state.bounds) return 100;
+  const b = state.bounds;
+  return Math.max(1, len(sub(b.max, b.min)) / 2);
+}
+function setView(v) {
+  if (!state.bounds) return;
+  const b = state.bounds;
+  cam.target = scl(add(b.min, b.max), 0.5);
+  cam.dist = sceneRadius() / Math.sin(cam.fov / 2) * 1.15;
+  if (v === 'iso') { cam.yaw = -60 * DEG; cam.pitch = 30 * DEG; }
+  else if (v === 'top') { cam.yaw = -90 * DEG; cam.pitch = 89.5 * DEG; }
+  else if (v === 'bottom') { cam.yaw = -90 * DEG; cam.pitch = -89.5 * DEG; }
+  else if (v === 'front') { cam.yaw = -90 * DEG; cam.pitch = 0; }
+  requestRender();
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// ============================================================================
+// Rendering
+// ============================================================================
+const COL = {
+  model: [0.66, 0.71, 0.78, 1], highlight: [1.0, 0.82, 0.3, 1], ears: [1.0, 0.6, 0.24, 1],
+  grid: [0.32, 0.35, 0.40, 1], axisX: [0.75, 0.3, 0.3, 1], axisY: [0.3, 0.65, 0.35, 1],
+  outline: [0.31, 0.7, 1.0, 0.9],
+  outer: [0.30, 0.82, 0.49, 1], inner: [0.71, 0.55, 1.0, 1], hasEar: [1.0, 0.6, 0.24, 1], hover: [1, 1, 1, 1],
+};
+let renderQueued = false;
+function requestRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+function render() {
+  resizeCanvas();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.11, 0.122, 0.141, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!state.pos) return;
+
+  const { eye, f, r, u } = camBasis();
+  const rad = sceneRadius();
+  const near = Math.max(cam.dist * 0.005, 0.01), far = cam.dist * 4 + rad * 20 + 200;
+  VP = mul4(perspective(cam.fov, canvas.width / canvas.height, near, far), lookAt(eye, cam.target, [0, 0, 1]));
+  gl.uniformMatrix4fv(loc.uVP, false, VP);
+  gl.uniform3fv(loc.uLight, norm(add(add(scl(f, -1), scl(u, 0.6)), scl(r, -0.35))));
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.disable(gl.CULL_FACE);
+  gl.disable(gl.BLEND);
+
+  if (settings.grid) {
+    gl.depthMask(false);
+    drawMesh(meshes.grid, gl.LINES, COL.grid, false);
+    drawMesh(meshes.axisX, gl.LINES, COL.axisX, false);
+    drawMesh(meshes.axisY, gl.LINES, COL.axisY, false);
+    gl.depthMask(true);
+  }
+
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(1, 1);
+  drawMesh(meshes.model, gl.TRIANGLES, COL.model, true);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  drawMesh(meshes.ears, gl.TRIANGLES, COL.ears, true);
+  if (state.tool === 'rotate') drawMesh(meshes.highlight, gl.TRIANGLES, COL.highlight, true);
+
+  if (state.tool === 'ears') {
+    // Overlays are always visible, even through the model
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    drawMesh(meshes.outline, gl.LINES, COL.outline, false);
+    gl.disable(gl.BLEND);
+    const wpp = 2 * Math.tan(cam.fov / 2) / canvas.clientHeight; // world units per CSS pixel at distance 1
+    state.corners.forEach((c, i) => {
+      const dist = Math.max(dot(sub([c.x, c.y, 0], eye), f), near);
+      const hov = i === state.hoverCorner;
+      const has = state.ears.has(c.key);
+      const col = hov ? COL.hover : has ? COL.hasEar : c.convex ? COL.outer : COL.inner;
+      drawMesh(sphere, gl.TRIANGLES, col, true, [c.x, c.y, 0, (hov ? 8 : 6) * wpp * dist]);
+    });
+    gl.enable(gl.DEPTH_TEST);
+  }
+}
+window.addEventListener('resize', requestRender);
+
+// ============================================================================
+// Picking
+// ============================================================================
+function cssPos(ev) { const rc = canvas.getBoundingClientRect(); return [ev.clientX - rc.left, ev.clientY - rc.top]; }
+function rayAt(px, py) {
+  const { eye, f, r, u } = camBasis();
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const th = Math.tan(cam.fov / 2);
+  const x = (px / w * 2 - 1) * th * (w / h), y = (1 - py / h * 2) * th;
+  return { o: eye, d: norm(add(f, add(scl(r, x), scl(u, y)))) };
+}
+function pickFace(px, py) {
+  const { o, d } = rayAt(px, py);
+  const p = state.pos;
+  const [ox, oy, oz] = o, [dx, dy, dz] = d;
+  let best = Infinity, bi = -1;
+  for (let i = 0, n = state.nTris; i < n; i++) {
+    const q = i * 9;
+    const ax = p[q], ay = p[q + 1], az = p[q + 2];
+    const e1x = p[q + 3] - ax, e1y = p[q + 4] - ay, e1z = p[q + 5] - az;
+    const e2x = p[q + 6] - ax, e2y = p[q + 7] - ay, e2z = p[q + 8] - az;
+    const px_ = dy * e2z - dz * e2y, py_ = dz * e2x - dx * e2z, pz_ = dx * e2y - dy * e2x;
+    const det = e1x * px_ + e1y * py_ + e1z * pz_;
+    if (det > -1e-20 && det < 1e-20) continue;
+    const inv = 1 / det;
+    const tx = ox - ax, ty = oy - ay, tz = oz - az;
+    const uu = (tx * px_ + ty * py_ + tz * pz_) * inv;
+    if (uu < 0 || uu > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const vv = (dx * qx + dy * qy + dz * qz) * inv;
+    if (vv < 0 || uu + vv > 1) continue;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (t > 1e-6 && t < best) { best = t; bi = i; }
+  }
+  return bi;
+}
+function project(x, y, z) {
+  const m = VP;
+  const cx = m[0] * x + m[4] * y + m[8] * z + m[12];
+  const cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+  const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (cw <= 0) return null;
+  return [(cx / cw * 0.5 + 0.5) * canvas.clientWidth, (1 - (cy / cw * 0.5 + 0.5)) * canvas.clientHeight];
+}
+function pickCorner(px, py) {
+  if (!VP) return -1;
+  let best = 12 * 12, bi = -1;
+  state.corners.forEach((c, i) => {
+    const s = project(c.x, c.y, 0);
+    if (!s) return;
+    const d2 = (s[0] - px) ** 2 + (s[1] - py) ** 2;
+    if (d2 < best) { best = d2; bi = i; }
+  });
+  return bi;
+}
+
+let hoverPending = null;
+function updateHover(px, py) {
+  if (!state.pos) return;
+  if (state.tool === 'rotate') {
+    const fi = pickFace(px, py);
+    state.hoverFace = fi;
+    if (fi < 0) {
+      if (state.hoverPlane) { state.hoverPlane = null; setHighlight(null); requestRender(); }
+    } else {
+      const hp = state.hoverPlane;
+      const same = hp && hp.list.indexOf(fi) >= 0;
+      if (!same) {
+        state.hoverPlane = coplanarGroup(fi);
+        setHighlight(state.hoverPlane);
+        requestRender();
+      }
+    }
+    canvas.style.cursor = fi >= 0 ? 'pointer' : 'default';
+  } else {
+    const ci = pickCorner(px, py);
+    if (ci !== state.hoverCorner) { state.hoverCorner = ci; requestRender(); }
+    canvas.style.cursor = ci >= 0 ? 'pointer' : 'default';
+  }
+  updateStatus();
+}
+function updateStatus() {
+  let s = '';
+  if (!state.pos) s = '';
+  else if (state.tool === 'rotate') {
+    s = state.hoverPlane
+      ? 'Click to put this surface (' + state.hoverPlane.list.length + ' coplanar triangle' + (state.hoverPlane.list.length === 1 ? '' : 's') + ') on the bed'
+      : 'Hover a surface and click it to make it the bottom';
+  } else {
+    const c = state.corners[state.hoverCorner];
+    if (c) {
+      const ang = Math.round(c.theta / DEG);
+      s = (c.convex ? 'Outer' : 'Inner') + ' corner, ' + ang + '° – click to ' + (state.ears.has(c.key) ? 'remove the ear' : 'add an ear');
+    } else s = state.corners.length ? 'Click a corner marker to add or remove a mouse ear' : 'No corners found on the bottom layer';
+  }
+  $('status').textContent = s;
+}
+
+// ============================================================================
+// Mouse / wheel interaction
+// ============================================================================
+let drag = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  if (!state.pos) return;
+  const [x, y] = cssPos(e);
+  const pan = e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey);
+  drag = { x, y, sx: x, sy: y, pan, moved: false, button: e.button };
+  e.preventDefault();
+});
+window.addEventListener('mousemove', e => {
+  const [x, y] = cssPos(e);
+  if (drag) {
+    const dx = x - drag.x, dy = y - drag.y;
+    drag.x = x; drag.y = y;
+    if (Math.abs(x - drag.sx) + Math.abs(y - drag.sy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.pan) {
+      const { r, u } = camBasis();
+      const wpp = 2 * cam.dist * Math.tan(cam.fov / 2) / canvas.clientHeight;
+      cam.target = add(cam.target, add(scl(r, -dx * wpp), scl(u, dy * wpp)));
+    } else {
+      cam.yaw -= dx * 0.008;
+      cam.pitch = Math.max(-89.5 * DEG, Math.min(89.5 * DEG, cam.pitch + dy * 0.008));
+    }
+    requestRender();
+    return;
+  }
+  if (e.target !== canvas) return;
+  if (!hoverPending) {
+    hoverPending = [x, y];
+    requestAnimationFrame(() => { const h = hoverPending; hoverPending = null; updateHover(h[0], h[1]); });
+  } else hoverPending = [x, y];
+});
+window.addEventListener('mouseup', e => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.moved || d.button !== 0 || d.pan) return;
+  const [x, y] = cssPos(e);
+  if (state.tool === 'rotate') {
+    const fi = pickFace(x, y);
+    if (fi >= 0) {
+      const g = (state.hoverPlane && state.hoverPlane.list.indexOf(fi) >= 0) ? state.hoverPlane : coplanarGroup(fi);
+      layFlat(g);
+    }
+  } else {
+    const ci = pickCorner(x, y);
+    if (ci >= 0) { toggleEar(state.corners[ci]); updateStatus(); }
+  }
+});
+canvas.addEventListener('wheel', e => {
+  if (!state.pos) return;
+  e.preventDefault();
+  cam.dist = Math.max(0.5, Math.min(1e5, cam.dist * Math.exp(e.deltaY * 0.0012)));
+  requestRender();
+}, { passive: false });
+canvas.addEventListener('mouseleave', () => {
+  if (state.tool === 'ears' && state.hoverCorner >= 0) { state.hoverCorner = -1; requestRender(); updateStatus(); }
+});
+
+// ============================================================================
+// Tools
+// ============================================================================
+function setTool(t) {
+  state.tool = t;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  $('secRotate').classList.toggle('hidden', t !== 'rotate');
+  $('secEars').classList.toggle('hidden', t !== 'ears');
+  $('legend').classList.toggle('hidden', t !== 'ears' || !state.pos);
+  $('toolHelp').textContent = t === 'rotate'
+    ? 'Click any flat surface of the model; it (and everything on the same plane) becomes the bottom layer.'
+    : 'Corners of the bottom layer are marked. Click a marker to add a mouse ear there, click again to remove it.';
+  state.hoverCorner = -1;
+  state.hoverPlane = null;
+  setHighlight(null);
+  canvas.style.cursor = 'default';
+  updateStatus();
+  requestRender();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+// ============================================================================
+// File open / drag & drop
+// ============================================================================
+$('btnChoose').addEventListener('click', () => $('fileInput').click());
+$('btnOpen').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').classList.add('over'); $('drop').classList.remove('hidden'); });
+window.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('dragleave', e => {
+  e.preventDefault();
+  if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('over'); if (state.pos) $('drop').classList.add('hidden'); }
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  $('drop').classList.remove('over');
+  if (state.pos) $('drop').classList.add('hidden');
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+// ============================================================================
+// Export
+// ============================================================================
+$('btnExport').addEventListener('click', async () => {
+  if (!state.pos) return;
+  const dotIdx = state.name.toLowerCase().lastIndexOf('.stl');
+  const base = dotIdx > 0 ? state.name.slice(0, dotIdx) : state.name;
+  const fileName = base + (state.ears.size ? '_ears' : '_oriented') + '.stl';
+  // Ask for the destination first: the save dialog needs the click's user activation
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'STL file', accept: { 'model/stl': ['.stl'] } }] });
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      handle = null; // fall back to a regular download
+    }
+  }
+  let tris = state.pos;
+  if (state.ears.size) {
+    const btn = $('btnExport');
+    btn.disabled = true;
+    btn.textContent = 'Computing union…';
+    await new Promise(r => setTimeout(r, 30)); // let the button repaint
+    try {
+      tris = unionWithEars();
+      const open = countOpenEdges(tris) - countOpenEdges(state.pos);
+      if (open > 0) toast('Union finished, but ' + open + ' edge(s) are not closed; the slicer may need to repair the file.', true);
+    } catch (e) {
+      toast('Boolean union failed: ' + e.message, true);
+      return;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Export STL…';
+    }
+  }
+  const blob = new Blob([writeBinarySTL([tris])], { type: 'model/stl' });
+  if (handle) {
+    try {
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      toast('Saved ' + handle.name);
+      return;
+    } catch (e) {
+      toast('Could not write the file (' + e.message + '), downloading instead.', true);
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+// ============================================================================
+// Startup
+// ============================================================================
+loadSettings();
+setTool('rotate');
+requestRender();
+</script>
+</body>
+</html>

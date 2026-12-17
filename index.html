@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Tools</title>
+<style>
+  :root {
+    --bg: #1c1f24; --panel: #252930; --text: #e4e7eb; --muted: #949ca6;
+    --border: #383e47; --accent: #ff9a3c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 6px; }
+  h1 span { color: var(--accent); }
+  .intro { color: var(--muted); margin: 0 0 28px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  a.tool { display: block; text-decoration: none; color: inherit; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; transition: border-color .12s, background .12s; }
+  a.tool:hover { border-color: var(--accent); background: #2b2f37; }
+  a.tool h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+  a.tool p { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>3D <span>Tools</span></h1>
+  <p class="intro">Small tools for preparing models for 3D printing. Everything runs locally in your browser.</p>
+  <ul>
+    <li>
+      <a class="tool" href="MouseEars.html">
+        <h2>Mouse Ears</h2>
+        <p>Load an STL, lay it flat on any face, and add mouse ears (thin brim discs) to the corners of the
+          bottom layer to prevent warping. Exports the result as a single merged STL.</p>
+      </a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>
